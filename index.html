@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>OSCM KRMU Offline Canteen System</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f9f9f9;
+    }
+    h1 {
+      text-align: center;
+    }
+    .box {
+      margin: 20px auto;
+      padding: 15px;
+      background: #fff;
+      border-radius: 10px;
+      width: 85%;
+      max-width: 900px;
+    }
+    .item {
+      display: flex;
+      justify-content: space-between;
+      margin: 8px 0;
+    }
+    button {
+      padding: 6px 12px;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background: #4caf50;
+      color: white;
+      transition: background 0.3s;
+    }
+    button:hover {
+      background: #45a049;
+    }
+    input,
+    select {
+      padding: 5px;
+      margin: 5px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      width: 200px;
+    }
+    .hidden {
+      display: none;
+    }
+    .cart-items,
+    .order-history {
+      margin-top: 10px;
+    }
+    .order {
+      border-bottom: 1px solid #ddd;
+      padding: 5px 0;
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.6);
+    }
+    .modal-content {
+      background: white;
+      margin: 10% auto;
+      padding: 20px;
+      border-radius: 10px;
+      width: 300px;
+      text-align: center;
+    }
+    .qr img {
+      width: 100%;
+      max-height: 300px;
+    }
+    .logout-btn {
+      background: #e74c3c;
+      margin-top: 10px;
+    }
+    /* Scroll container for menus */
+    #menu-list, #admin-menu-list {
+      max-height: 300px;
+      overflow-y: auto;
+      border: 1px solid #ddd;
+      padding: 10px;
+      border-radius: 5px;
+      background: #fafafa;
+    }
+    /* Disabled button style */
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+
+  <div style="display: flex;justify-content: center;align-items: center;">
+    <h1>One Step Canteen Management KRMU</h1>
+    <img src="krmu.PNG" alt="KRMU Logo" style="width: 200px;height: 200px;margin-left: 20px;" />
+  </div>
+
+  <!-- LOGIN -->
+  <div id="login-box" class="box" style="width: 300px; height: 350px;text-align: center;">
+    <h2>OSCM KRMU Login</h2>
+    <img src="krmu.PNG" alt="KRMU Logo" style="width: 150px;height: 150px;" />
+    <form onsubmit="login(event)">
+      <input type="text" id="username" placeholder="Enter Name" required /><br />
+      <select id="role" required>
+        <option value="">Select Role</option>
+        <option value="student">Student</option>
+        <option value="staff">Staff</option>
+        <option value="admin">Admin</option>
+      </select><br />
+      <button type="submit" style="width: 100px;">Login</button>
+    </form>
+  </div>
+
+  <!-- STUDENT PANEL -->
+  <div id="user-panel" class="box hidden" style="padding:30px;">
+    <img src="krmu.PNG" alt="KRMU Logo" style="margin-left: 45%; width: 120px;height: 120px;" />
+    <h1 style="text-align: center;">Student Canteen Menu</h1>
+    <h2>📋 Menu</h2>
+    <div id="menu-list">Loading...</div>
+
+    <h2>🛒 Cart</h2>
+    <div class="cart-items" id="cart-items">No items yet.</div>
+    <p><b>Total:</b> ₹<span id="total">0</span></p>
+    <button onclick="startPayment()" id="place-order-btn" disabled>Place Order</button>
+
+    <h2>📦 My Orders</h2>
+    <div id="order-history">No orders yet.</div>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </div>
+
+  <!-- ADMIN PANEL -->
+  <div id="admin-panel" class="box hidden" style="padding: 30px;">
+    <img src="krmu.PNG" alt="KRMU Logo" style="margin-left: 45%; width: 120px;height: 120px;" />
+    <h2 style="text-align: center;">⚙️ Manage Menu</h2>
+    <form onsubmit="addMenuItem(event)" style="text-align: center;">
+      <input type="text" id="itemName" placeholder="Item Name" required />
+      <input type="number" id="itemPrice" placeholder="Price" min="1" required />
+      <input type="number" id="itemStock" placeholder="Stock" min="0" required />
+      <button type="submit">Add Item</button>
+    </form>
+    <h3>📦 Current Menu</h3>
+    <div id="admin-menu-list">Loading...</div>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </div>
+
+  <!-- STAFF PANEL -->
+  <div id="staff-panel" class="box hidden" style="padding: 30px;">
+    <img src="krmu.PNG" alt="KRMU Logo" style="width: 120px;height: 120px;margin-left: 45%;" />
+    <h1>👨‍🍳 Staff Dashboard</h1>
+    <div id="staff-orders">No orders yet.</div>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </div>
+
+  <!-- PAYMENT MODAL -->
+  <div id="paymentModal" class="modal">
+    <div class="modal-content">
+      <h3>💳 UPI Payment</h3>
+      <p>Scan & Pay (Mock)</p>
+      <div class="qr">
+        <img src="phonepay.jpg" alt="QR Code" />
+      </div>
+      <button onclick="confirmPayment()">Mark as Paid</button>
+      <button style="background: #e74c3c; margin-top: 10px" onclick="closePayment()">Cancel</button>
+    </div>
+  </div>
+
+<script>
+  // Initial Data
+  let menu = JSON.parse(localStorage.getItem("menu")) || [
+    { id: 1, name: "Samosa", price: 15, stock: 10 },
+    { id: 2, name: "Tea", price: 10, stock: 20 },
+    { id: 3, name: "Sandwich", price: 40, stock: 8 },
+    { id: 4, name: "Chowmein", price: 50, stock: 5 },
+  ];
+
+  let orders = JSON.parse(localStorage.getItem("orders")) || [];
+  let cart = [];
+  let pendingOrder = null;
+  let currentUser = JSON.parse(sessionStorage.getItem("currentUser")) || null;
+
+  // On page load: If user logged in, auto load panel
+  window.onload = () => {
+    if (currentUser) {
+      document.getElementById("login-box").classList.add("hidden");
+      loadPanel(currentUser.role);
+    }
+  };
+
+  // LOGIN FUNCTION
+  function login(event) {
+    event.preventDefault();
+    const name = document.getElementById("username").value.trim();
+    const role = document.getElementById("role").value;
+
+    if (!name || !role) {
+      alert("Please enter your name and select a role.");
+      return;
+    }
+    currentUser = { name, role };
+    sessionStorage.setItem("currentUser", JSON.stringify(currentUser));
+    document.getElementById("login-box").classList.add("hidden");
+    loadPanel(role);
+  }
+
+  // LOGOUT FUNCTION
+  function logout() {
+    sessionStorage.removeItem("currentUser");
+    currentUser = null;
+    cart = [];
+    pendingOrder = null;
+
+    document.getElementById("login-box").classList.remove("hidden");
+    document.getElementById("user-panel").classList.add("hidden");
+    document.getElementById("admin-panel").classList.add("hidden");
+    document.getElementById("staff-panel").classList.add("hidden");
+  }
+
+  // LOAD PANEL BASED ON ROLE
+  function loadPanel(role) {
+    if (role === "student") {
+      document.getElementById("user-panel").classList.remove("hidden");
+      loadMenu();
+      displayCart();
+      loadOrders();
+    } else if (role === "admin") {
+      document.getElementById("admin-panel").classList.remove("hidden");
+      loadAdminMenu();
+    } else if (role === "staff") {
+      document.getElementById("staff-panel").classList.remove("hidden");
+      loadStaffOrders();
+    }
+  }
+
+  // LOAD MENU FOR STUDENTS
+  function loadMenu() {
+    const menuList = document.getElementById("menu-list");
+    menuList.innerHTML = "";
+
+    if (menu.length === 0) {
+      menuList.textContent = "Menu is empty.";
+      return;
+    }
+
+    menu.forEach(item => {
+      const div = document.createElement("div");
+      div.className = "item";
+
+      const span = document.createElement("span");
+      span.textContent = `${item.name} - ₹${item.price} (Stock: ${item.stock})`;
+
+      const btn = document.createElement("button");
+      btn.textContent = "Add to Cart";
+      btn.disabled = item.stock === 0;
+      btn.onclick = () => addToCart(item.id);
+
+      div.appendChild(span);
+      div.appendChild(btn);
+      menuList.appendChild(div);
+    });
+  }
+
+  // ADD TO CART
+  function addToCart(itemId) {
+    const item = menu.find(i => i.id === itemId);
+    if (!item || item.stock === 0) {
+      alert("Item out of stock.");
+      return;
+    }
+
+    // Check if already in cart
+    const cartItem = cart.find(i => i.id === itemId);
+    if (cartItem) {
+      if (cartItem.qty < item.stock) {
+        cartItem.qty++;
+      } else {
+        alert("No more stock available for this item.");
+      }
+    } else {
+      cart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
+    }
+    displayCart();
+  }
+
+  // DISPLAY CART
+  function displayCart() {
+    const cartItemsDiv = document.getElementById("cart-items");
+    const placeOrderBtn = document.getElementById("place-order-btn");
+
+    if (cart.length === 0) {
+      cartItemsDiv.textContent = "No items yet.";
+      placeOrderBtn.disabled = true;
+      updateTotal();
+      return;
+    }
+
+    cartItemsDiv.innerHTML = "";
+
+    cart.forEach(item => {
+      const div = document.createElement("div");
+      div.className = "item";
+
+      const span = document.createElement("span");
+      span.textContent = `${item.name} x ${item.qty} = ₹${item.price * item.qty}`;
+
+      const btnRemove = document.createElement("button");
+      btnRemove.textContent = "Remove";
+      btnRemove.onclick = () => removeFromCart(item.id);
+
+      div.appendChild(span);
+      div.appendChild(btnRemove);
+      cartItemsDiv.appendChild(div);
+    });
+    placeOrderBtn.disabled = false;
+    updateTotal();
+  }
+
+  // REMOVE FROM CART
+  function removeFromCart(itemId) {
+    cart = cart.filter(i => i.id !== itemId);
+    displayCart();
+  }
+
+  // UPDATE TOTAL PRICE
+  function updateTotal() {
+    const totalSpan = document.getElementById("total");
+    let total = 0;
+    cart.forEach(item => total += item.price * item.qty);
+    totalSpan.textContent = total.toFixed(2);
+  }
+
+  // PLACE ORDER - OPEN PAYMENT MODAL
+  function startPayment() {
+    if (cart.length === 0) {
+      alert("Your cart is empty!");
+      return;
+    }
+
+    // Check stock availability again before payment
+    for (let cItem of cart) {
+      const menuItem = menu.find(m => m.id === cItem.id);
+      if (!menuItem || menuItem.stock < cItem.qty) {
+        alert(`Not enough stock for ${cItem.name}. Please update your cart.`);
+        return;
+      }
+    }
+
+    document.getElementById("paymentModal").style.display = "block";
+  }
+
+  // CLOSE PAYMENT MODAL
+  function closePayment() {
+    document.getElementById("paymentModal").style.display = "none";
+  }
+
+  // CONFIRM PAYMENT
+  function confirmPayment() {
+    // Deduct stock
+    cart.forEach(cItem => {
+      const menuItem = menu.find(m => m.id === cItem.id);
+      if (menuItem) {
+        menuItem.stock -= cItem.qty;
+      }
+    });
+
+    // Save updated menu
+    localStorage.setItem("menu", JSON.stringify(menu));
+
+    // Create order object
+    const order = {
+      id: Date.now(),
+      user: currentUser.name,
+      items: [...cart],
+      total: cart.reduce((sum, i) => sum + i.price * i.qty, 0),
+      status: "Pending",
+      timestamp: new Date().toLocaleString(),
+    };
+
+    orders.push(order);
+    localStorage.setItem("orders", JSON.stringify(orders));
+
+    // Reset cart & UI
+    cart = [];
+    pendingOrder = order;
+    closePayment();
+    displayCart();
+    loadOrders();
+    loadMenu();
+
+    alert("Payment successful! Your order has been placed.");
+  }
+
+  // LOAD ORDERS FOR STUDENT
+  function loadOrders() {
+    const orderHistory = document.getElementById("order-history");
+    orderHistory.innerHTML = "";
+
+    const myOrders = orders.filter(o => o.user === currentUser.name);
+    if (myOrders.length === 0) {
+      orderHistory.textContent = "No orders yet.";
+      return;
+    }
+
+    myOrders.forEach(order => {
+      const div = document.createElement("div");
+      div.className = "order";
+
+      let itemsText = order.items.map(i => `${i.name} x${i.qty}`).join(", ");
+      div.innerHTML = `
+        <b>Order ID:</b> ${order.id} <br/>
+        <b>Date:</b> ${order.timestamp} <br/>
+        <b>Items:</b> ${itemsText} <br/>
+        <b>Total:</b> ₹${order.total.toFixed(2)} <br/>
+        <b>Status:</b> ${order.status}
+      `;
+      orderHistory.appendChild(div);
+    });
+  }
+
+  // LOAD MENU FOR ADMIN PANEL
+  function loadAdminMenu() {
+    const adminMenuList = document.getElementById("admin-menu-list");
+    adminMenuList.innerHTML = "";
+
+    if (menu.length === 0) {
+      adminMenuList.textContent = "Menu is empty.";
+      return;
+    }
+
+    menu.forEach(item => {
+      const div = document.createElement("div");
+      div.className = "item";
+
+      const span = document.createElement("span");
+      span.textContent = `${item.name} - ₹${item.price} (Stock: ${item.stock})`;
+
+      const btnDelete = document.createElement("button");
+      btnDelete.style.background = "#e74c3c";
+      btnDelete.textContent = "Delete";
+      btnDelete.onclick = () => deleteMenuItem(item.id);
+
+      div.appendChild(span);
+      div.appendChild(btnDelete);
+      adminMenuList.appendChild(div);
+    });
+  }
+
+  // ADD MENU ITEM (Admin)
+  function addMenuItem(event) {
+    event.preventDefault();
+    const name = document.getElementById("itemName").value.trim();
+    const price = Number(document.getElementById("itemPrice").value);
+    const stock = Number(document.getElementById("itemStock").value);
+
+    if (!name || price <= 0 || stock < 0) {
+      alert("Please enter valid item details.");
+      return;
+    }
+
+    // Check duplicate
+    if (menu.some(i => i.name.toLowerCase() === name.toLowerCase())) {
+      alert("Item with this name already exists.");
+      return;
+    }
+
+    const newItem = {
+      id: Date.now(),
+      name,
+      price,
+      stock,
+    };
+
+    menu.push(newItem);
+    localStorage.setItem("menu", JSON.stringify(menu));
+    loadAdminMenu();
+
+    // Clear inputs
+    document.getElementById("itemName").value = "";
+    document.getElementById("itemPrice").value = "";
+    document.getElementById("itemStock").value = "";
+  }
+
+  // DELETE MENU ITEM (Admin)
+  function deleteMenuItem(id) {
+    if (!confirm("Are you sure to delete this item?")) return;
+    menu = menu.filter(i => i.id !== id);
+    localStorage.setItem("menu", JSON.stringify(menu));
+    loadAdminMenu();
+  }
+
+  // LOAD ORDERS FOR STAFF PANEL
+  function loadStaffOrders() {
+    const staffOrdersDiv = document.getElementById("staff-orders");
+    staffOrdersDiv.innerHTML = "";
+
+    if (orders.length === 0) {
+      staffOrdersDiv.textContent = "No orders yet.";
+      return;
+    }
+
+    orders.forEach(order => {
+      const div = document.createElement("div");
+      div.className = "order";
+
+      let itemsText = order.items.map(i => `${i.name} x${i.qty}`).join(", ");
+
+      div.innerHTML = `
+        <b>Order ID:</b> ${order.id} <br/>
+        <b>Student:</b> ${order.user} <br/>
+        <b>Items:</b> ${itemsText} <br/>
+        <b>Total:</b> ₹${order.total.toFixed(2)} <br/>
+        <b>Status:</b> ${order.status} <br/>
+      `;
+
+      if (order.status === "Pending") {
+        const btnComplete = document.createElement("button");
+        btnComplete.textContent = "Mark as Completed";
+        btnComplete.onclick = () => completeOrder(order.id);
+        div.appendChild(btnComplete);
+      } else {
+        const span = document.createElement("span");
+        span.style.color = "green";
+        span.textContent = "Order Completed ✅";
+        div.appendChild(span);
+      }
+      staffOrdersDiv.appendChild(div);
+    });
+  }
+
+  // STAFF: Mark order as completed
+  function completeOrder(orderId) {
+    const order = orders.find(o => o.id === orderId);
+    if (!order) return;
+    order.status = "Completed";
+    localStorage.setItem("orders", JSON.stringify(orders));
+    loadStaffOrders();
+    loadOrders(); // update student panel if any
+  }
+</script>
+
+</body>
+</html>
